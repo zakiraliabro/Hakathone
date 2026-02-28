@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediSmart AI - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+        <div class="flex flex-col items-center mb-8">
+            <div class="w-12 h-12 bg-sky-500 rounded-xl flex items-center justify-center text-white mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            </div>
+            <h1 class="text-2xl font-display font-bold text-slate-900">MediSmart AI</h1>
+            <p class="text-slate-500 text-sm text-center">Clinic Management & Smart Diagnosis</p>
+        </div>
+
+        <div id="error-msg" class="hidden mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-lg text-center"></div>
+
+        <form id="login-form" class="space-y-4">
+            <div id="name-field" class="hidden">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+                <input type="text" id="name" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-sky-500 outline-none transition-all" placeholder="John Doe">
+            </div>
+            <div id="role-field" class="hidden">
+                <label class="block text-sm font-medium text-slate-700 mb-1">Role</label>
+                <select id="role" class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-sky-500 outline-none transition-all">
+                    <option value="patient">Patient</option>
+                    <option value="doctor">Doctor</option>
+                    <option value="receptionist">Receptionist</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+                <input type="email" id="email" required class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-sky-500 outline-none transition-all" placeholder="name@example.com">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                <input type="password" id="password" required class="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-sky-500 outline-none transition-all" placeholder="••••••••">
+            </div>
+
+            <button type="submit" id="submit-btn" class="w-full bg-sky-500 text-white py-3 rounded-lg font-semibold hover:bg-sky-600 transition-all active:scale-95">
+                Sign In
+            </button>
+        </form>
+
+        <div class="mt-6 text-center">
+            <button id="toggle-mode" class="text-sm text-sky-600 hover:underline font-medium">
+                Don't have an account? Sign up
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let isLogin = true;
+        const form = document.getElementById('login-form');
+        const toggleBtn = document.getElementById('toggle-mode');
+        const nameField = document.getElementById('name-field');
+        const roleField = document.getElementById('role-field');
+        const submitBtn = document.getElementById('submit-btn');
+        const errorMsg = document.getElementById('error-msg');
+
+        toggleBtn.onclick = () => {
+            isLogin = !isLogin;
+            nameField.classList.toggle('hidden');
+            roleField.classList.toggle('hidden');
+            submitBtn.innerText = isLogin ? 'Sign In' : 'Create Account';
+            toggleBtn.innerText = isLogin ? "Don't have an account? Sign up" : "Already have an account? Sign in";
+            errorMsg.classList.add('hidden');
+        };
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            errorMsg.classList.add('hidden');
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const name = document.getElementById('name').value;
+            const role = document.getElementById('role').value;
+
+            const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
+            const body = isLogin ? { email, password } : { name, email, password, role };
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                
+                if (res.ok) {
+                    if (isLogin) {
+                        localStorage.setItem('token', data.token);
+                        localStorage.setItem('user', JSON.stringify(data.user));
+                        window.location.href = '/dashboard.html';
+                    } else {
+                        isLogin = true;
+                        toggleBtn.click();
+                        errorMsg.innerText = 'Account created! Please sign in.';
+                        errorMsg.classList.remove('hidden', 'bg-red-50', 'text-red-600');
+                        errorMsg.classList.add('bg-emerald-50', 'text-emerald-600');
+                    }
+                } else {
+                    errorMsg.innerText = data.message || data.error || 'Authentication failed';
+                    errorMsg.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorMsg.innerText = 'Connection error';
+                errorMsg.classList.remove('hidden');
+            }
+        };
+
+        // Check if already logged in
+        if (localStorage.getItem('token')) {
+            window.location.href = '/dashboard.html';
+        }
+    </script>
+</body>
+</html>
